@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="uk">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; form-action 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src 'self'; img-src data: blob:">
+<title>Читай скло · Play</title>
+<style>
+  body{margin:0;background:#f7f6ec;color:#123b32;font:18px system-ui}
+  p{max-width:28em;margin:20vh auto;padding:24px;text-align:center}
+  iframe{position:fixed;inset:0;border:0;width:100%;height:100%}
+</style>
+<p>Відкриваємо тренажер…</p>
+<script>
+  const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0))
+  async function openGame() {
+    const fragment = location.hash.slice(1)
+    if (!/^[a-zA-Z0-9_-]{43}$/.test(fragment)) throw Error()
+    const raw = bytes(fragment.replaceAll('-', '+').replaceAll('_', '/'))
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt'])
+    const data = bytes(await (await fetch('./game.txt?v=' + Date.now(), {cache:'no-store'})).text())
+    const game = await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)}, key, data.slice(12))
+    const frame = document.createElement('iframe')
+    frame.title = 'Читай скло'
+    frame.setAttribute('sandbox','allow-scripts allow-downloads allow-forms')
+    frame.srcdoc = new TextDecoder().decode(game)
+    document.body.replaceChildren(frame)
+  }
+  openGame().catch(() => {
+    document.querySelector('p').textContent = 'Відкрий повне посилання з GitHub у Safari й перевір з’єднання.'
+  })
+</script>
+</html>
